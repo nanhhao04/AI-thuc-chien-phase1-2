@@ -1,0 +1,36 @@
+{
+  "primary": {
+    "label": "primary (Q4_K_M)",
+    "model_path": "models\\tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf",
+    "n_threads": 4,
+    "n_ctx": 2048,
+    "n_batch": 512,
+    "n_gpu_layers": 99,
+    "load_ms": 2747.1,
+    "ttft_ms_p50": 313.6,
+    "ttft_ms_p95": 394.5,
+    "tpot_ms_p50": 49.67,
+    "tpot_ms_p95": 77.73,
+    "e2e_ms_p50": 3360.3,
+    "e2e_ms_p95": 3697.7,
+    "e2e_ms_p99": 3762.1,
+    "decode_rate_tok_s": 20.1
+  },
+  "compare": {
+    "label": "compare (Q2_K)",
+    "model_path": "models\\tinyllama-1.1b-chat-v1.0.Q2_K.gguf",
+    "n_threads": 4,
+    "n_ctx": 2048,
+    "n_batch": 512,
+    "n_gpu_layers": 99,
+    "load_ms": 189.3,
+    "ttft_ms_p50": 506.0,
+    "ttft_ms_p95": 609.4,
+    "tpot_ms_p50": 44.19,
+    "tpot_ms_p95": 52.22,
+    "e2e_ms_p50": 3230.7,
+    "e2e_ms_p95": 3560.9,
+    "e2e_ms_p99": 3649.8,
+    "decode_rate_tok_s": 22.6
+  }
+}

@@ -1,0 +1,15 @@
+artifact_uri: file:///C:/Users/Admin/Desktop/AI_thuc_chien/phase%202/Day21-Track2-CI-CD-for-AI-Systems/mlruns/0/0f4fc0fd087148c88a9e91f0bb2b58d1/artifacts
+end_time: 1778129406512
+entry_point_name: ''
+experiment_id: '0'
+lifecycle_stage: active
+run_id: 0f4fc0fd087148c88a9e91f0bb2b58d1
+run_name: popular-grub-626
+run_uuid: 0f4fc0fd087148c88a9e91f0bb2b58d1
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1778129370489
+status: 3
+tags: []
+user_id: Admin

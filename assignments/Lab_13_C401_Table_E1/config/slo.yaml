@@ -1,0 +1,16 @@
+service: day13-observability-lab
+window: 28d
+slis:
+  latency_p95_ms:
+    objective: 2500
+    target: 99.0
+    note: Internal IT tools SLA
+  error_rate_pct:
+    objective: 1
+    target: 99.5
+  daily_cost_usd:
+    objective: 5.0
+    target: 100.0
+  quality_score_avg:
+    objective: 0.85
+    target: 95.0

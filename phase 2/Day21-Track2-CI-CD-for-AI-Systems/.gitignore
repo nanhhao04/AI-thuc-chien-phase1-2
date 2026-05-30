@@ -1,0 +1,47 @@
+# --- MLOps & Data ---
+# Chặn cơ sở dữ liệu và artifact của MLflow
+mlflow.db
+mlartifacts/
+
+# Chặn dữ liệu thô (đã được quản lý bởi DVC)
+data/*.csv
+data/*.xlsx
+data/*.parquet
+# Ngoại trừ các file con trỏ .dvc
+!data/*.dvc
+
+# Chặn các thư mục đầu ra chứa mô hình và kết quả huấn luyện
+models/
+outputs/
+
+# --- Bảo mật & Môi trường ---
+# Chặn các file chứa thông tin nhạy cảm
+sa-key.json
+.env
+*.key
+*.pem
+
+# Chặn môi trường ảo
+.venv/
+env/
+venv/
+ENV/
+
+# --- Python & System ---
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
+
+# --- DVC Internal ---
+# DVC sẽ tự động thêm các mục vào đây, nhưng ta có thể chặn cache cục bộ
+.dvc/cache
+.dvc/tmp
+.dvc/updater

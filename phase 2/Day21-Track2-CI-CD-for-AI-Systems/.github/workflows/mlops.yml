@@ -1,0 +1,144 @@
+name: MLOps Pipeline
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/**.dvc'
+      - 'src/**.py'
+      - 'params.yaml'
+  workflow_dispatch:
+
+jobs:
+
+  # JOB 1: Chay unit tests tren du lieu ao (khong can GCS)
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        # 2.11.1: Chay pytest
+        run: pytest tests/ -v
+
+  # JOB 2: Huan luyen mo hinh tren du lieu thuc, upload artifact len cloud storage
+  train:
+    name: Train
+    needs: test              # Chi chay khi job test qua
+    runs-on: ubuntu-latest
+    outputs:
+      accuracy: ${{ steps.read_metrics.outputs.accuracy }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Authenticate to Cloud Storage
+        # 2.11.2: Xac thuc Cloud (GCP Mac dinh)
+        run: |
+          echo '${{ secrets.CLOUD_CREDENTIALS }}' > /tmp/sa-key.json
+          echo "GOOGLE_APPLICATION_CREDENTIALS=/tmp/sa-key.json" >> $GITHUB_ENV
+
+      - name: Pull data with DVC
+        # 2.11.3: Pull du lieu
+        run: |
+          dvc remote modify myremote credentialpath /tmp/sa-key.json
+          dvc pull
+
+      - name: Train model
+        run: python src/train.py
+
+      - name: Read metrics
+        id: read_metrics
+        # 2.11.4: Doc accuracy va set output
+        run: |
+          acc=$(python -c "import json; print(json.load(open('outputs/metrics.json'))['accuracy'])")
+          echo "accuracy=$acc" >> $GITHUB_OUTPUT
+
+      - name: Upload model to Cloud Storage
+        # 2.11.5: Upload model (GCP Mac dinh)
+        run: |
+          python - <<'EOF'
+          import os
+          from google.cloud import storage
+          
+          bucket_name = os.environ.get("CLOUD_BUCKET")
+          source_file = "models/model.pkl"
+          destination_blob = "models/latest/model.pkl"
+          
+          client = storage.Client()
+          bucket = client.bucket(bucket_name)
+          blob = bucket.blob(destination_blob)
+          
+          print(f"Uploading {source_file} to gs://{bucket_name}/{destination_blob}...")
+          blob.upload_from_filename(source_file)
+          print("Upload complete.")
+          EOF
+        env:
+          CLOUD_BUCKET: ${{ secrets.CLOUD_BUCKET }}
+
+      - name: Save metrics as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics
+          path: outputs/metrics.json
+
+  # JOB 3: Kiem tra chat luong - chi cho phep deploy khi accuracy >= 0.70
+  eval:
+    name: Eval
+    needs: train             # Chi chay khi job train qua
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check eval gate
+        # 2.11.6: Eval Gate
+        run: |
+          python - <<'EOF'
+          import sys
+          accuracy = float("${{ needs.train.outputs.accuracy }}")
+          threshold = 0.70
+          print(f"Current Accuracy: {accuracy}")
+          if accuracy < threshold:
+              print(f"FAILED: Accuracy {accuracy} is below threshold {threshold}")
+              sys.exit(1)
+          print(f"PASSED: Accuracy {accuracy} satisfies threshold {threshold}")
+          EOF
+
+  # JOB 4: Trien khai sau khi eval gate qua
+  deploy:
+    name: Deploy
+    needs: eval              # Chi chay khi job eval qua
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to VM via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          script: |
+            # 2.11.7: Restart service
+            sudo systemctl restart mlops-serve
+            
+            # 2.11.8: Health check
+            echo "Waiting for server to start..."
+            sleep 5
+            status_code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/health)
+            if [ "$status_code" -ne 200 ]; then
+              echo "Health check failed with status $status_code"
+              exit 1
+            fi
+            echo "Deployment successful!"
